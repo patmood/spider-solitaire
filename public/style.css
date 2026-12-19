@@ -129,16 +129,6 @@ h1, h2 { margin: 0; font: 400 clamp(25px, 6vw, 48px)/1 Georgia, serif; letter-sp
   line-height: 1;
 }
 .corner span { font-size: .68em; }
-.pip {
-  position: absolute;
-  inset: 28% 0 0;
-  display: grid;
-  place-items: center;
-  font-size: clamp(18px, 5vw, 46px);
-  color: currentColor;
-  opacity: .29;
-}
-.card:not(:last-child) .pip { display: none; }
 .slot { border: 1px dashed #8ba597; background: #122f2570; color: #a9baae; }
 .card.selected { background: #ffddab; border-color: #a77543; }
 .target > :last-child { box-shadow: 0 0 0 2px #9ce4bb, 0 0 10px #9ce4bb75; }

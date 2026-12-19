@@ -73,7 +73,7 @@ function render(message = ready): void {
       card.dataset.index = String(index);
       card.setAttribute('aria-label', `${rankNames[rank]} of ${suit.name}${index === column.length - 1 ? ', top card' : ''}`);
       card.setAttribute('aria-pressed', String(picked));
-      card.innerHTML = `<span class="corner" aria-hidden="true">${rankLabels[rank]}<span>${suit.symbol}</span></span><span class="pip" aria-hidden="true">${suit.symbol}</span>`;
+      card.innerHTML = `<span class="corner" aria-hidden="true">${rankLabels[rank]}<span>${suit.symbol}</span></span>`;
       pile.append(card);
     });
     return pile;
