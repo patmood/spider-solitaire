@@ -140,6 +140,15 @@ h1, h2 { margin: 0; font: 400 clamp(21px, 5.5vw, 36px)/1 Georgia, serif; letter-
   line-height: 1;
 }
 .corner span { font-size: .68em; }
+.pip {
+  position: absolute;
+  inset: 43% 0 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--card-height) * .55);
+  line-height: 1;
+}
+.card:not(:last-child) .pip { display: none; }
 .slot { display: grid; place-items: center; border: 1px dashed #8ba597; background: #122f2570; color: #a9baae; }
 .card.selected { background: #ffddab; border-color: #a77543; }
 .target > :last-child { box-shadow: 0 0 0 2px #9ce4bb, 0 0 10px #9ce4bb75; }
