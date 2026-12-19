@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111e1a">
+  <meta name="apple-mobile-web-app-title" content="Spider Solitaire">
   <title>Spider Solitaire</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23182721'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-size='24' fill='%23e9c18d'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="apple-touch-icon" href="icons/spider-180.png">
+  <link rel="icon" href="icons/spider.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="js/main.js"></script>
 </head>
@@ -40,7 +43,7 @@
       </div>
 
       <div class="felt">
-        <div class="table-caption"><span>TABLEAU</span><span>ONE SUIT <span aria-hidden="true">♠</span></span></div>
+        <div class="table-caption"><span>TABLEAU</span><span>FOUR SUITS <span aria-hidden="true">♠ ♣ ♥ ♦</span></span></div>
         <div id="board" class="board" aria-label="Tableau"></div>
         <p id="status" class="status" role="status"></p>
       </div>
@@ -48,8 +51,8 @@
 
     <details class="rules">
       <summary>How to play</summary>
-      <p>Tap a face-up card to select it and any descending cards below it. Tap a column with a card one rank higher on top, or an empty column, to move the selection.</p>
-      <p>Build eight runs from King to Ace. Finished runs clear automatically. Deal adds one card to each column, so fill any empty columns before dealing. Undo can take you all the way back to the first layout.</p>
+      <p>Drag or tap to move a top card or a descending stack of the same suit. Move it to an empty column or onto a card one rank higher, regardless of suit.</p>
+      <p>Build eight same-suit runs from King to Ace. Finished runs clear automatically. Deal adds one card to each column, so fill any empty columns before dealing. Undo can take you all the way back to the first layout.</p>
     </details>
   </main>
 

@@ -1,12 +1,15 @@
-// Cards are ranks 1–13; negative ranks are face down.
+// Card IDs 1–52 group the 13 ranks by suit. Negative IDs are face down.
 type Board = {
   readonly columns: readonly (readonly number[])[];
   readonly stock: readonly number[];
   readonly completed: number;
 };
 
-export function newBoard(): Board {
-  const deck = Array.from({ length: 104 }, (_, i) => i % 13 + 1);
+export const rankOf = (card: number): number => (card - 1) % 13 + 1;
+export const suitOf = (card: number): number => Math.floor((card - 1) / 13);
+
+function newBoard(): Board {
+  const deck = Array.from({ length: 104 }, (_, i) => i % 52 + 1);
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -19,8 +22,10 @@ export function newBoard(): Board {
 }
 
 export function isRun(column: readonly number[], start: number): boolean {
-  return start >= 0 && column[start] > 0 &&
-    column.slice(start + 1).every((rank, i) => rank === column[start] - i - 1);
+  const first = column[start];
+  // Stop at the suit's ace even though the next lower ID is another suit's king.
+  return first > 0 && column.length - start <= rankOf(first) &&
+    column.slice(start + 1).every((card, i) => card === first - i - 1);
 }
 
 export class Game {
@@ -37,9 +42,9 @@ export class Game {
   canMove(from: number, start: number, to: number): boolean {
     const { columns } = this.#board;
     const source = columns[from];
-    const target = columns[to];
+    const top = columns[to].at(-1);
     return from !== to && isRun(source, start) &&
-      (target.length === 0 || target.at(-1) === source[start] + 1);
+      (top === undefined || rankOf(top) === rankOf(source[start]) + 1);
   }
 
   move(from: number, start: number, to: number): boolean {
@@ -71,7 +76,7 @@ export class Game {
         const top = column.length - 1;
         column[top] = Math.abs(column[top]);
         const start = column.length - 13;
-        if (column[start] !== 13 || !isRun(column, start)) break;
+        if (!isRun(column, start)) break;
         column.length = start;
         completed++;
       }

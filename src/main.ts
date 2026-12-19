@@ -1,4 +1,4 @@
-import { Game, isRun } from './game.js';
+import { Game, isRun, rankOf, suitOf } from './game.js';
 
 const board = document.querySelector<HTMLDivElement>('#board')!;
 const undo = document.querySelector<HTMLButtonElement>('#undo')!;
@@ -11,10 +11,25 @@ const moves = document.querySelector<HTMLElement>('#moves')!;
 const stock = document.querySelector<HTMLElement>('#stock')!;
 const rankNames = ['', 'Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
 const rankLabels = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-const ready = 'Tap a card, then tap a column to move it.';
+const suits = [
+  { name: 'spades', symbol: '♠', red: false },
+  { name: 'clubs', symbol: '♣', red: false },
+  { name: 'hearts', symbol: '♥', red: true },
+  { name: 'diamonds', symbol: '♦', red: true },
+];
+const ready = 'Drag cards or tap to move.';
 
 let game = new Game();
 let selected: { column: number; start: number } | undefined;
+let drag: {
+  pointer: number;
+  column: number;
+  start: number;
+  x: number;
+  y: number;
+  bounds: DOMRect;
+  preview?: HTMLDivElement;
+} | undefined;
 
 function render(message = ready): void {
   const state = game.board;
@@ -40,8 +55,8 @@ function render(message = ready): void {
       pile.append(slot);
     }
 
-    column.forEach((rank, index) => {
-      if (rank < 0) {
+    column.forEach((id, index) => {
+      if (id < 0) {
         const back = document.createElement('div');
         back.className = 'back';
         back.setAttribute('aria-hidden', 'true');
@@ -51,12 +66,14 @@ function render(message = ready): void {
 
       const card = document.createElement('button');
       const picked = selected?.column === i && index >= selected.start;
-      card.className = 'card' + (picked ? ' selected' : '');
+      const rank = rankOf(id);
+      const suit = suits[suitOf(id)];
+      card.className = 'card' + (suit.red ? ' red' : '') + (picked ? ' selected' : '');
       card.type = 'button';
       card.dataset.index = String(index);
-      card.setAttribute('aria-label', `${rankNames[rank]} of spades${index === column.length - 1 ? ', top card' : ''}`);
+      card.setAttribute('aria-label', `${rankNames[rank]} of ${suit.name}${index === column.length - 1 ? ', top card' : ''}`);
       card.setAttribute('aria-pressed', String(picked));
-      card.innerHTML = `<span class="corner" aria-hidden="true">${rankLabels[rank]}<span>♠</span></span><span class="pip" aria-hidden="true">♠</span>`;
+      card.innerHTML = `<span class="corner" aria-hidden="true">${rankLabels[rank]}<span>${suit.symbol}</span></span><span class="pip" aria-hidden="true">${suit.symbol}</span>`;
       pile.append(card);
     });
     return pile;
@@ -83,6 +100,73 @@ function afterAction(previous: number, message: string): void {
   render(count ? `${count === 1 ? 'One run' : `${count} runs`} completed.` : message);
 }
 
+function destination(event: PointerEvent): HTMLElement | null {
+  return document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('.column.target') ?? null;
+}
+
+board.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || drag || !(event.target instanceof Element)) return;
+  const card = event.target.closest<HTMLButtonElement>('.card');
+  if (!card) return;
+  const column = Number(card.closest<HTMLElement>('.column')!.dataset.column);
+  const start = Number(card.dataset.index);
+  if (!isRun(game.board.columns[column], start)) return;
+  drag = { pointer: event.pointerId, column, start, x: event.clientX, y: event.clientY, bounds: card.getBoundingClientRect() };
+  card.setPointerCapture(event.pointerId);
+});
+
+board.addEventListener('pointermove', event => {
+  if (!drag || event.pointerId !== drag.pointer) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.preview) {
+    if (Math.hypot(dx, dy) < 6) return;
+    board.setPointerCapture(event.pointerId);
+    selected = { column: drag.column, start: drag.start };
+    render('Drop on a highlighted column.');
+    const preview = document.createElement('div');
+    preview.className = 'drag-preview';
+    preview.inert = true;
+    preview.style.width = `${drag.bounds.width}px`;
+    preview.style.setProperty('--card-height', `${drag.bounds.height}px`);
+    for (const card of board.querySelectorAll('.card.selected')) {
+      const copy = card.cloneNode(true) as HTMLButtonElement;
+      copy.classList.remove('selected');
+      preview.append(copy);
+    }
+    document.body.append(preview);
+    drag.preview = preview;
+    board.classList.add('dragging');
+  }
+  const lift = event.pointerType === 'touch' ? 12 : 0;
+  drag.preview.style.transform = `translate(${drag.bounds.left + dx}px, ${drag.bounds.top + dy - lift}px)`;
+  board.querySelector('.drop-target')?.classList.remove('drop-target');
+  destination(event)?.classList.add('drop-target');
+});
+
+function endDrag(event: PointerEvent): void {
+  if (!drag || event.pointerId !== drag.pointer) return;
+  const { column, start, preview } = drag;
+  drag = undefined;
+  if (!preview) return;
+  const target = event.type === 'pointerup' ? destination(event) : null;
+  preview.remove();
+  board.classList.remove('dragging');
+  const previous = game.board.completed;
+  if (target && game.move(column, start, Number(target.dataset.column))) {
+    afterAction(previous, ready);
+  } else {
+    selected = undefined;
+    render('No move made. Try another card or column.');
+  }
+}
+
+board.addEventListener('pointerup', endDrag);
+board.addEventListener('pointercancel', endDrag);
+board.addEventListener('lostpointercapture', event => {
+  if (event.target === board) endDrag(event);
+});
+
 board.addEventListener('click', event => {
   if (!(event.target instanceof Element)) return;
   const card = event.target.closest<HTMLButtonElement>('button[data-index]');
@@ -100,7 +184,7 @@ board.addEventListener('click', event => {
     render('Tap a highlighted column to move the selection.');
     if (!board.querySelector('.target')) status.textContent = 'No place for that run. Try another card.';
   } else {
-    status.textContent = 'Choose a descending run or a top card.';
+    status.textContent = 'Choose a same-suit run or a top card.';
   }
 });
 
