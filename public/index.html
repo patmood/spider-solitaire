@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111e1a">
+  <title>Spider Solitaire</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23182721'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-size='24' fill='%23e9c18d'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main class="table">
+    <header class="masthead">
+      <div class="brand">
+        <span class="emblem" aria-hidden="true">♠</span>
+        <div>
+          <p class="eyebrow">THE CARD ROOM</p>
+          <h1>Spider Solitaire</h1>
+        </div>
+      </div>
+      <button id="new-game" class="button secondary" type="button">New game</button>
+    </header>
+
+    <section class="play" aria-label="Game table">
+      <div class="toolbar">
+        <div class="progress" aria-label="Game progress">
+          <div><span class="stat-label">Runs</span><strong id="runs">0 / 8</strong></div>
+          <div><span class="stat-label">Moves</span><strong id="moves">0</strong></div>
+        </div>
+        <div class="actions">
+          <button id="undo" class="button secondary" type="button" disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-2"/></svg>Undo
+          </button>
+          <button id="deal" class="button primary" type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="12" height="15" rx="2"/><path d="M20 7v12a2 2 0 0 1-2 2H8"/></svg>
+            Deal <span id="stock" class="pill">5</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="felt">
+        <div class="table-caption"><span>TABLEAU</span><span>ONE SUIT <span aria-hidden="true">♠</span></span></div>
+        <div id="board" class="board" aria-label="Tableau"></div>
+        <p id="status" class="status" role="status"></p>
+      </div>
+    </section>
+
+    <details class="rules">
+      <summary>How to play</summary>
+      <p>Tap a face-up card to select it and any descending cards below it. Tap a column with a card one rank higher on top, or an empty column, to move the selection.</p>
+      <p>Build eight runs from King to Ace. Finished runs clear automatically. Deal adds one card to each column, so fill any empty columns before dealing. Undo can take you all the way back to the first layout.</p>
+    </details>
+  </main>
+
+  <dialog id="confirm-game" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">Start a new game?</h2>
+      <p>Your current board and undo history will be cleared.</p>
+      <div class="actions">
+        <button class="button secondary" value="cancel" autofocus>Keep playing</button>
+        <button class="button primary" value="new">New game</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

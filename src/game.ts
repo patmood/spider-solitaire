@@ -1,0 +1,82 @@
+// Cards are ranks 1–13; negative ranks are face down.
+type Board = {
+  readonly columns: readonly (readonly number[])[];
+  readonly stock: readonly number[];
+  readonly completed: number;
+};
+
+export function newBoard(): Board {
+  const deck = Array.from({ length: 104 }, (_, i) => i % 13 + 1);
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+
+  const columns = Array.from({ length: 10 }, () => [] as number[]);
+  for (let i = 0; i < 54; i++) columns[i % 10].push(-deck[i]);
+  for (const column of columns) column[column.length - 1] *= -1;
+  return { columns, stock: deck.slice(54), completed: 0 };
+}
+
+export function isRun(column: readonly number[], start: number): boolean {
+  return start >= 0 && column[start] > 0 &&
+    column.slice(start + 1).every((rank, i) => rank === column[start] - i - 1);
+}
+
+export class Game {
+  #board: Board;
+  #history: Board[] = [];
+
+  constructor(board = newBoard()) {
+    this.#board = board;
+  }
+
+  get board(): Board { return this.#board; }
+  get moves(): number { return this.#history.length; }
+
+  canMove(from: number, start: number, to: number): boolean {
+    const { columns } = this.#board;
+    const source = columns[from];
+    const target = columns[to];
+    return from !== to && isRun(source, start) &&
+      (target.length === 0 || target.at(-1) === source[start] + 1);
+  }
+
+  move(from: number, start: number, to: number): boolean {
+    if (!this.canMove(from, start, to)) return false;
+    const columns = this.#board.columns.map(column => [...column]);
+    columns[to].push(...columns[from].splice(start));
+    this.#apply(columns, this.#board.stock);
+    return true;
+  }
+
+  deal(): boolean {
+    const { columns, stock } = this.#board;
+    if (!stock.length || columns.some(column => !column.length)) return false;
+    this.#apply(columns.map((column, i) => [...column, stock[i]]), stock.slice(10));
+    return true;
+  }
+
+  undo(): boolean {
+    const previous = this.#history.pop();
+    if (!previous) return false;
+    this.#board = previous;
+    return true;
+  }
+
+  #apply(columns: number[][], stock: readonly number[]): void {
+    let completed = this.#board.completed;
+    for (const column of columns) {
+      while (column.length) {
+        const top = column.length - 1;
+        column[top] = Math.abs(column[top]);
+        const start = column.length - 13;
+        if (column[start] !== 13 || !isRun(column, start)) break;
+        column.length = start;
+        completed++;
+      }
+    }
+    this.#history.push(this.#board);
+    this.#board = { columns, stock, completed };
+  }
+}
