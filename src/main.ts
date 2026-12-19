@@ -1,14 +1,20 @@
 import { Game, isRun, rankOf, suitOf } from './game.js';
+import { enableUpdates } from './updates.js';
 
 const board = document.querySelector<HTMLDivElement>('#board')!;
 const undo = document.querySelector<HTMLButtonElement>('#undo')!;
 const deal = document.querySelector<HTMLButtonElement>('#deal')!;
 const newGame = document.querySelector<HTMLButtonElement>('#new-game')!;
 const dialog = document.querySelector<HTMLDialogElement>('#confirm-game')!;
+const rules = document.querySelector<HTMLDialogElement>('#rules')!;
 const status = document.querySelector<HTMLParagraphElement>('#status')!;
 const runs = document.querySelector<HTMLElement>('#runs')!;
 const moves = document.querySelector<HTMLElement>('#moves')!;
 const stock = document.querySelector<HTMLElement>('#stock')!;
+const dealLabel = document.querySelector<HTMLElement>('#deal-label')!;
+const stockCards = deal.querySelectorAll<HTMLElement>('.stock-stack > span');
+const saveWarning = document.querySelector<HTMLElement>('#save-warning')!;
+const saveKey = `spider-solitaire:${new URL('../', import.meta.url).pathname}`;
 const rankNames = ['', 'Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
 const rankLabels = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const suits = [
@@ -17,9 +23,9 @@ const suits = [
   { name: 'hearts', symbol: '♥', red: true },
   { name: 'diamonds', symbol: '♦', red: true },
 ];
-const ready = 'Drag cards or tap to move.';
+const ready = 'Tap to move, or drag to choose a column.';
 
-let game = new Game();
+let game = loadGame();
 let selected: { column: number; start: number } | undefined;
 let drag: {
   pointer: number;
@@ -30,6 +36,22 @@ let drag: {
   bounds: DOMRect;
   preview?: HTMLDivElement;
 } | undefined;
+
+function loadGame(): Game {
+  try { return Game.restore(localStorage.getItem(saveKey) ?? '') ?? new Game(); }
+  catch { return new Game(); }
+}
+
+function saveGame(): boolean {
+  try {
+    localStorage.setItem(saveKey, game.save());
+    saveWarning.hidden = true;
+    return true;
+  } catch {
+    saveWarning.hidden = false;
+    return false;
+  }
+}
 
 function render(message = ready): void {
   const state = game.board;
@@ -46,11 +68,10 @@ function render(message = ready): void {
     pile.setAttribute('aria-label', `Column ${i + 1}`);
 
     if (!column.length) {
-      const slot = document.createElement('button');
+      const slot = document.createElement('div');
       slot.className = 'slot';
-      slot.type = 'button';
-      slot.dataset.index = '-1';
-      slot.setAttribute('aria-label', `Empty column ${i + 1}`);
+      pile.setAttribute('aria-label', `Empty column ${i + 1}`);
+      slot.setAttribute('aria-hidden', 'true');
       slot.textContent = '♠';
       pile.append(slot);
     }
@@ -72,7 +93,6 @@ function render(message = ready): void {
       card.type = 'button';
       card.dataset.index = String(index);
       card.setAttribute('aria-label', `${rankNames[rank]} of ${suit.name}${index === column.length - 1 ? ', top card' : ''}`);
-      card.setAttribute('aria-pressed', String(picked));
       card.innerHTML = `<span class="corner" aria-hidden="true">${rankLabels[rank]}<span>${suit.symbol}</span></span>`;
       pile.append(card);
     });
@@ -87,8 +107,11 @@ function render(message = ready): void {
 
   runs.textContent = `${state.completed} / 8`;
   moves.textContent = String(game.moves);
-  stock.textContent = String(state.stock.length / 10);
-  deal.setAttribute('aria-label', `Deal, ${stock.textContent} rows left`);
+  const rows = state.stock.length / 10;
+  stock.textContent = String(rows);
+  dealLabel.textContent = rows ? 'Deal' : 'Stock empty';
+  stockCards.forEach((card, i) => { card.hidden = i >= rows; });
+  deal.setAttribute('aria-label', rows ? `Deal, ${rows} ${rows === 1 ? 'row' : 'rows'} left` : 'Stock empty');
   undo.disabled = game.moves === 0;
   deal.disabled = state.stock.length === 0;
   status.textContent = state.completed === 8 ? 'You won! All eight runs are complete.' : message;
@@ -96,6 +119,7 @@ function render(message = ready): void {
 
 function afterAction(previous: number, message: string): void {
   selected = undefined;
+  saveGame();
   const count = game.board.completed - previous;
   render(count ? `${count === 1 ? 'One run' : `${count} runs`} completed.` : message);
 }
@@ -169,28 +193,23 @@ board.addEventListener('lostpointercapture', event => {
 
 board.addEventListener('click', event => {
   if (!(event.target instanceof Element)) return;
-  const card = event.target.closest<HTMLButtonElement>('button[data-index]');
+  const card = event.target.closest<HTMLButtonElement>('.card');
   if (!card) return;
   const column = Number(card.closest<HTMLElement>('.column')!.dataset.column);
   const start = Number(card.dataset.index);
   const previous = game.board.completed;
-  if (selected && game.move(selected.column, selected.start, column)) {
+  if (game.autoMove(column, start)) {
     afterAction(previous, ready);
-  } else if (selected?.column === column && selected.start === start) {
-    selected = undefined;
-    render();
-  } else if (isRun(game.board.columns[column], start)) {
-    selected = { column, start };
-    render('Tap a highlighted column to move the selection.');
-    if (!board.querySelector('.target')) status.textContent = 'No place for that run. Try another card.';
   } else {
-    status.textContent = 'Choose a same-suit run or a top card.';
+    status.textContent = isRun(game.board.columns[column], start) ?
+      'No place for that run. Try another card.' : 'Choose a same-suit run or a top card.';
   }
 });
 
 undo.addEventListener('click', () => {
   if (!game.undo()) return;
   selected = undefined;
+  saveGame();
   render(game.moves ? 'Undid the last move.' : 'Back to the starting layout.');
 });
 
@@ -200,9 +219,12 @@ deal.addEventListener('click', () => {
   else status.textContent = 'Fill every empty column before dealing.';
 });
 
+document.querySelector('#help')!.addEventListener('click', () => rules.showModal());
+
 function startGame(): void {
   game = new Game();
   selected = undefined;
+  saveGame();
   render();
 }
 
@@ -218,3 +240,5 @@ dialog.addEventListener('close', () => {
 });
 
 render();
+saveGame();
+void enableUpdates(saveGame).catch(() => { /* Play remains available without a service worker. */ });

@@ -5,6 +5,16 @@ type Board = {
   readonly completed: number;
 };
 
+function isBoard(value: unknown): value is Board {
+  if (!value || typeof value !== 'object') return false;
+  const { columns, stock, completed } = value as Board;
+  const isCard = (card: number) => Number.isInteger(card) && card !== 0 && Math.abs(card) <= 52;
+  return Array.isArray(columns) && columns.length === 10 &&
+    columns.every(column => Array.isArray(column) && column.every(isCard)) &&
+    Array.isArray(stock) && stock.length <= 50 && stock.length % 10 === 0 && stock.every(card => card > 0 && isCard(card)) &&
+    Number.isInteger(completed) && completed >= 0 && completed <= 8;
+}
+
 export const rankOf = (card: number): number => (card - 1) % 13 + 1;
 export const suitOf = (card: number): number => Math.floor((card - 1) / 13);
 
@@ -39,6 +49,22 @@ export class Game {
   get board(): Board { return this.#board; }
   get moves(): number { return this.#history.length; }
 
+  save(): string {
+    return JSON.stringify({ version: 1, board: this.#board, history: this.#history });
+  }
+
+  static restore(save: string): Game | undefined {
+    try {
+      const data = JSON.parse(save);
+      if (data?.version !== 1 || !isBoard(data.board) || !Array.isArray(data.history) || !data.history.every(isBoard)) return;
+      const game = new Game(data.board);
+      game.#history = data.history;
+      return game;
+    } catch {
+      return;
+    }
+  }
+
   canMove(from: number, start: number, to: number): boolean {
     const { columns } = this.#board;
     const source = columns[from];
@@ -53,6 +79,26 @@ export class Game {
     columns[to].push(...columns[from].splice(start));
     this.#apply(columns, this.#board.stock);
     return true;
+  }
+
+  autoMove(from: number, start: number): boolean {
+    const { columns } = this.#board;
+    if (!isRun(columns[from], start)) return false;
+    const suit = suitOf(columns[from][start]);
+    let best = -1;
+    let bestScore = -1;
+    for (const [to, column] of columns.entries()) {
+      if (!this.canMove(from, start, to)) continue;
+      const top = column.at(-1);
+      // Preserve empty columns and prefer extending the longest same-suit run.
+      const score = top === undefined ? 0 : suitOf(top) !== suit ? 1 :
+        1 + column.length - column.findIndex((_, i) => isRun(column, i));
+      if (score > bestScore) {
+        best = to;
+        bestScore = score;
+      }
+    }
+    return best >= 0 && this.move(from, start, best);
   }
 
   deal(): boolean {
