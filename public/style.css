@@ -135,23 +135,28 @@ h1, h2 { margin: 0; font: 400 clamp(21px, 5.5vw, 36px)/1 Georgia, serif; letter-
   display: flex;
   align-items: baseline;
   gap: 2px;
-  font-size: clamp(12px, 3.8vw, 23px);
+  font-size: clamp(12px, calc(var(--card-height) * .25), 23px);
   font-weight: 700;
   line-height: 1;
 }
-.corner span { font-size: .68em; }
+.corner .suit { color: #080e0b; font-size: 1.12em; line-height: .8; }
+.red .corner .suit { color: #a00020; }
+.corner .wide-rank { font-size: .86em; letter-spacing: -.07em; }
 .pip {
   position: absolute;
-  inset: 43% 0 0;
+  inset: 39% 0 0;
   display: grid;
   place-items: center;
-  font-size: calc(var(--card-height) * .55);
-  line-height: 1;
+  font-size: calc(var(--card-height) * .72);
+  line-height: .8;
 }
 .card:not(:last-child) .pip { display: none; }
 .slot { display: grid; place-items: center; border: 1px dashed #8ba597; background: #122f2570; color: #a9baae; }
 .card.selected { background: #ffddab; border-color: #a77543; }
 .target > :last-child { box-shadow: 0 0 0 2px #9ce4bb, 0 0 10px #9ce4bb75; }
+.card.hint-source { background: #ffdc8a; box-shadow: inset 0 0 0 2px #925b13; }
+.stock.hint-source { outline: 2px solid var(--gold); outline-offset: 4px; }
+.hint-destination > :last-child { box-shadow: 0 0 0 2px #9ce4bb, inset 0 0 0 2px #488663; }
 .drop-target > :last-child { box-shadow: 0 0 0 3px #bcf8cd, 0 0 12px #9ce4bb; }
 .dragging .card.selected { opacity: .4; }
 .drag-preview {
@@ -177,7 +182,7 @@ h1, h2 { margin: 0; font: 400 clamp(21px, 5.5vw, 36px)/1 Georgia, serif; letter-
 }
 .dock-actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   padding: 4px;
   border: 1px solid #536359;

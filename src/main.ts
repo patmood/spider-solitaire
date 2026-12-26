@@ -53,8 +53,9 @@ function saveGame(): boolean {
   }
 }
 
-function render(message = ready): void {
+function render(message = ready, suggestion?: ReturnType<Game['hint']> | 'deal'): void {
   const state = game.board;
+  const hint = suggestion === 'deal' ? undefined : suggestion;
   const active = document.activeElement;
   const focusedColumn = active?.closest<HTMLElement>('.column')?.dataset.column;
   const focusedIndex = active instanceof HTMLButtonElement ? active.dataset.index : undefined;
@@ -62,7 +63,7 @@ function render(message = ready): void {
   board.replaceChildren(...state.columns.map((column, i) => {
     const pile = document.createElement('div');
     const target = selected && game.canMove(selected.column, selected.start, i);
-    pile.className = 'column' + (target ? ' target' : '');
+    pile.className = 'column' + (target ? ' target' : '') + (hint?.to === i ? ' hint-destination' : '');
     pile.dataset.column = String(i);
     pile.setAttribute('role', 'group');
     pile.setAttribute('aria-label', `Column ${i + 1}`);
@@ -89,11 +90,12 @@ function render(message = ready): void {
       const picked = selected?.column === i && index >= selected.start;
       const rank = rankOf(id);
       const suit = suits[suitOf(id)];
-      card.className = 'card' + (suit.red ? ' red' : '') + (picked ? ' selected' : '');
+      const hinted = hint?.from === i && index >= hint.start;
+      card.className = 'card' + (suit.red ? ' red' : '') + (picked ? ' selected' : '') + (hinted ? ' hint-source' : '');
       card.type = 'button';
       card.dataset.index = String(index);
       card.setAttribute('aria-label', `${rankNames[rank]} of ${suit.name}${index === column.length - 1 ? ', top card' : ''}`);
-      card.innerHTML = `<span class="corner" aria-hidden="true">${rankLabels[rank]}<span>${suit.symbol}</span></span><span class="pip" aria-hidden="true">${suit.symbol}</span>`;
+      card.innerHTML = `<span class="corner" aria-hidden="true"><span${rank === 10 ? ' class="wide-rank"' : ''}>${rankLabels[rank]}</span><span class="suit">${suit.symbol}</span></span><span class="pip" aria-hidden="true">${suit.symbol}</span>`;
       pile.append(card);
     });
     return pile;
@@ -114,6 +116,7 @@ function render(message = ready): void {
   deal.setAttribute('aria-label', rows ? `Deal, ${rows} ${rows === 1 ? 'row' : 'rows'} left` : 'Stock empty');
   undo.disabled = game.moves === 0;
   deal.disabled = state.stock.length === 0;
+  deal.classList.toggle('hint-source', suggestion === 'deal');
   status.textContent = state.completed === 8 ? 'You won! All eight runs are complete.' : message;
 }
 
@@ -201,8 +204,8 @@ board.addEventListener('click', event => {
   if (game.autoMove(column, start)) {
     afterAction(previous, ready);
   } else {
-    status.textContent = isRun(game.board.columns[column], start) ?
-      'No place for that run. Try another card.' : 'Choose a same-suit run or a top card.';
+    render(isRun(game.board.columns[column], start) ?
+      'No place for that run. Try another card.' : 'Choose a same-suit run or a top card.');
   }
 });
 
@@ -216,7 +219,22 @@ undo.addEventListener('click', () => {
 deal.addEventListener('click', () => {
   const previous = game.board.completed;
   if (game.deal()) afterAction(previous, 'Dealt one card to each column.');
-  else status.textContent = 'Fill every empty column before dealing.';
+  else render('Fill every empty column before dealing.');
+});
+
+document.querySelector('#hint')!.addEventListener('click', () => {
+  if (game.board.completed === 8) return;
+  const hint = game.hint();
+  if (hint) {
+    const card = game.board.columns[hint.from][hint.start];
+    const name = `${rankNames[rankOf(card)]} of ${suits[suitOf(card)].name}`;
+    const run = hint.start < game.board.columns[hint.from].length - 1 ? ' and its run' : '';
+    render(`Try moving ${name}${run} from column ${hint.from + 1} to ${hint.to + 1}.`, hint);
+  } else if (game.board.stock.length && game.board.columns.every(column => column.length)) {
+    render('No moves on the table. Try dealing a row.', 'deal');
+  } else {
+    render('No legal moves left. Try undoing your last move.');
+  }
 });
 
 document.querySelector('#help')!.addEventListener('click', () => rules.showModal());

@@ -81,24 +81,39 @@ export class Game {
     return true;
   }
 
-  autoMove(from: number, start: number): boolean {
+  #destination(from: number, start: number): number {
     const { columns } = this.#board;
-    if (!isRun(columns[from], start)) return false;
+    if (!isRun(columns[from], start)) return -1;
     const suit = suitOf(columns[from][start]);
     let best = -1;
     let bestScore = -1;
     for (const [to, column] of columns.entries()) {
       if (!this.canMove(from, start, to)) continue;
       const top = column.at(-1);
-      // Preserve empty columns and prefer extending the longest same-suit run.
-      const score = top === undefined ? 0 : suitOf(top) !== suit ? 1 :
+      if (top === undefined) return to;
+      // With no empty column, prefer extending the longest same-suit run.
+      const score = suitOf(top) !== suit ? 1 :
         1 + column.length - column.findIndex((_, i) => isRun(column, i));
       if (score > bestScore) {
         best = to;
         bestScore = score;
       }
     }
-    return best >= 0 && this.move(from, start, best);
+    return best;
+  }
+
+  autoMove(from: number, start: number): boolean {
+    const to = this.#destination(from, start);
+    return to >= 0 && this.move(from, start, to);
+  }
+
+  hint(): { from: number; start: number; to: number } | undefined {
+    for (const [from, column] of this.#board.columns.entries()) {
+      for (let start = 0; start < column.length; start++) {
+        const to = this.#destination(from, start);
+        if (to >= 0) return { from, start, to };
+      }
+    }
   }
 
   deal(): boolean {
