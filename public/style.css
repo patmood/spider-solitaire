@@ -131,10 +131,10 @@ h1, h2 { margin: 0; font: 400 clamp(21px, 5.5vw, 36px)/1 Georgia, serif; letter-
 .card:not(:last-child) { margin-bottom: calc(clamp(21px, 4.4vw, 33px) - var(--card-height)); }
 .corner {
   position: absolute;
-  inset: clamp(2px, 1vw, 7px) auto auto clamp(2px, .8vw, 7px);
+  inset: clamp(2px, 1vw, 7px) clamp(1px, .65vw, 7px) auto;
   display: flex;
   align-items: baseline;
-  gap: 2px;
+  justify-content: space-between;
   font-size: clamp(12px, calc(var(--card-height) * .25), 23px);
   font-weight: 700;
   line-height: 1;
@@ -171,7 +171,8 @@ h1, h2 { margin: 0; font: 400 clamp(21px, 5.5vw, 36px)/1 Georgia, serif; letter-
 }
 .card:focus-visible { outline: 2px solid #17654a; outline-offset: -3px; }
 @media (max-width: 520px) {
-  .corner { inset-inline: 0; justify-content: center; gap: 1px; font-size: clamp(12px, 3.5vw, 17px); }
+  .corner { inset-inline: 1px; font-size: clamp(12px, 3.5vw, 17px); }
+  .corner .wide-rank + .suit { font-size: clamp(10px, calc(var(--card-height) * .5 - 10px), 1.12em); }
 }
 .dock {
   position: sticky;
