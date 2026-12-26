@@ -94,14 +94,40 @@ test('a tap sends a run to an empty column ahead of same-suit and mixed-suit lan
   assert.deepEqual(game.board, initial);
 });
 
-test('a hint finds a legal mixed-suit landing without changing the board or undo history', () => {
+test('a hint builds a same-suit run without changing undo history and preserves space when revealing', () => {
   const game = new Game({ columns: [[-7, 6, 5], [33], [13]], stock: [], completed: 0 });
   assert.equal(game.autoMove(0, 1), true);
   assert.deepEqual(game.board.columns, [[7], [33, 6, 5], [13]]);
   const saved = game.save();
   assert.deepEqual(game.hint(), { from: 1, start: 1, to: 0 });
   assert.equal(game.save(), saved);
-  assert.equal(new Game({ columns: [[8], [13]], stock: [], completed: 0 }).hint(), undefined);
+
+  const withSpace = new Game({ columns: [[-7, 6, 5], [], [33]], stock: [], completed: 0 });
+  assert.deepEqual(withSpace.hint(), { from: 0, start: 1, to: 2 });
+  assert.equal(withSpace.autoMove(0, 1), true);
+  assert.deepEqual(withSpace.board.columns, [[7], [6, 5], [33]]);
+});
+
+test('a hint skips run-breaking and neutral moves on the reported board', () => {
+  // Preserve the visible cards and lengths from the screenshot; hidden identities don't affect Hint.
+  const game = new Game({ columns: [
+    [-1, -1, -1, -1, -1, 26, 38, 37, 36, 35], [-1, -1, 51, 52, 51, 24, 49, 48, 47, 46],
+    [-1, -1, -1, -1, 29, 15, 27], [-1, -1, -1, 24, 23, 35, 33, 32, 31], [20, 44],
+    [-1, -1, -1, 1], [-1, -1, 40, 5], [-1, -1, -1, -1, 7, 6, 5, 4, 3, 2, 27], [-1, -1, -1, 44, 7], [12, 11],
+  ], stock: Array(40).fill(1), completed: 0 });
+  assert.equal(game.canMove(0, 8, 9), true); // 10♥–9♥ onto J♠ is legal but breaks the heart run.
+  assert.equal(game.hint(), undefined);
+  assert.equal(game.deal(), true);
+});
+
+test('a hint prefers completing a run to uncovering a card earlier on the board', () => {
+  const hearts = Array.from({ length: 12 }, (_, i) => 39 - i);
+  const game = new Game({ columns: [[-4, 6], [7], [27], hearts, []], stock: [], completed: 0 });
+  const saved = game.save();
+  assert.deepEqual(game.hint(), { from: 2, start: 0, to: 3 });
+  assert.equal(game.save(), saved);
+  assert.equal(game.move(2, 0, 3), true);
+  assert.equal(game.board.completed, 1);
 });
 
 test('undo keeps the full history even after 1,001 moves', () => {

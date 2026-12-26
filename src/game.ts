@@ -108,12 +108,32 @@ export class Game {
   }
 
   hint(): { from: number; start: number; to: number } | undefined {
-    for (const [from, column] of this.#board.columns.entries()) {
+    const { columns } = this.#board;
+    let best: { from: number; start: number; to: number } | undefined;
+    let bestScore = 0;
+    for (const [from, column] of columns.entries()) {
       for (let start = 0; start < column.length; start++) {
-        const to = this.#destination(from, start);
-        if (to >= 0) return { from, start, to };
+        if (!isRun(column, start)) continue;
+        const card = column[start];
+        const above = column[start - 1];
+        const splits = rankOf(card) < 13 && above === card + 1;
+        for (const [to, target] of columns.entries()) {
+          if (!this.canMove(from, start, to)) continue;
+          const top = target.at(-1);
+          const joins = top !== undefined && suitOf(top) === suitOf(card);
+          const moving = column.length - start;
+          const clears = joins && isRun(target, target.length - (13 - moving));
+          // Favor clears, reveals, net empty columns, then net same-suit links.
+          const score = (clears ? 8 : 0) + (above < 0 ? 4 : 0) +
+            2 * (Number(start === 0) - Number(top === undefined)) + Number(joins) - Number(splits);
+          if (score > bestScore) {
+            best = { from, start, to };
+            bestScore = score;
+          }
+        }
       }
     }
+    return best;
   }
 
   deal(): boolean {

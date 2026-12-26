@@ -231,9 +231,9 @@ document.querySelector('#hint')!.addEventListener('click', () => {
     const run = hint.start < game.board.columns[hint.from].length - 1 ? ' and its run' : '';
     render(`Try moving ${name}${run} from column ${hint.from + 1} to ${hint.to + 1}.`, hint);
   } else if (game.board.stock.length && game.board.columns.every(column => column.length)) {
-    render('No moves on the table. Try dealing a row.', 'deal');
+    render('No improving move found. Try dealing a row.', 'deal');
   } else {
-    render('No legal moves left. Try undoing your last move.');
+    render('No improving move found. Consider another move or undo.');
   }
 });
 
