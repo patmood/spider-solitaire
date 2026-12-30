@@ -18,10 +18,10 @@ const saveKey = `spider-solitaire:${new URL('../', import.meta.url).pathname}`;
 const rankNames = ['', 'Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
 const rankLabels = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const suits = [
-  { name: 'spades', red: false, path: 'M12 0C8 6 1 9 1 15a6 6 0 0 0 10 4c-.4 2-1.4 4-3 5h8c-1.6-1-2.6-3-3-5a6 6 0 0 0 10-4C23 9 16 6 12 0Z' },
-  { name: 'clubs', red: false, path: 'M12 0a6 6 0 0 0-5 9A6 6 0 1 0 11 19c-.4 2-1.4 4-3 5h8c-1.6-1-2.6-3-3-5a6 6 0 1 0 4-10 6 6 0 0 0-5-9Z' },
-  { name: 'hearts', red: true, path: 'M12 23C9 19 0 13 0 7a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 6-9 12-12 16Z' },
-  { name: 'diamonds', red: true, path: 'M12 0 23 12 12 24 1 12Z' },
+  { name: 'spades', symbol: '♠', red: false, path: 'M12 0C8 6 1 9 1 15a6 6 0 0 0 10 4c-.4 2-1.4 4-3 5h8c-1.6-1-2.6-3-3-5a6 6 0 0 0 10-4C23 9 16 6 12 0Z' },
+  { name: 'clubs', symbol: '♣', red: false, path: 'M12 0a6 6 0 0 0-5 9A6 6 0 1 0 11 19c-.4 2-1.4 4-3 5h8c-1.6-1-2.6-3-3-5a6 6 0 1 0 4-10 6 6 0 0 0-5-9Z' },
+  { name: 'hearts', symbol: '♥', red: true, path: 'M12 23C9 19 0 13 0 7a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 6-9 12-12 16Z' },
+  { name: 'diamonds', symbol: '♦', red: true, path: 'M12 0 23 12 12 24 1 12Z' },
 ];
 const ready = 'Tap to move, or drag to choose a column.';
 
@@ -96,7 +96,7 @@ function render(message = ready, suggestion?: ReturnType<Game['hint']> | 'deal')
       card.dataset.index = String(index);
       card.setAttribute('aria-label', `${rankNames[rank]} of ${suit.name}${index === column.length - 1 ? ', top card' : ''}`);
       const symbol = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${suit.path}"/></svg>`;
-      card.innerHTML = `<span class="corner" aria-hidden="true"><span${rank === 10 ? ' class="wide-rank"' : ''}>${rankLabels[rank]}</span><span class="suit">${symbol}</span></span><span class="pip">${symbol}</span>`;
+      card.innerHTML = `<span class="corner" aria-hidden="true"><span${rank === 10 ? ' class="wide-rank"' : ''}>${rankLabels[rank]}</span><span class="suit">${symbol}</span></span><span class="pip" aria-hidden="true">${suit.symbol}</span>`;
       pile.append(card);
     });
     return pile;

@@ -147,17 +147,17 @@ h1, h2 { margin: 0; font: 400 clamp(21px, 5.5vw, 36px)/1 Georgia, serif; letter-
   width: 1.35em;
   color: #080e0b;
 }
-.corner .suit svg { width: min(100%, 1.35em); aspect-ratio: 1; }
+.corner .suit svg { display: block; width: 100%; aspect-ratio: 1; fill: currentColor; pointer-events: none; }
 .red .corner .suit { color: #a00020; }
 .corner .wide-rank { font-size: .86em; letter-spacing: -.07em; }
-.card svg { display: block; fill: currentColor; pointer-events: none; }
 .pip {
   position: absolute;
-  inset: 43% 1px 1px;
+  inset: 39% 0 0;
   display: grid;
   place-items: center;
+  font-size: calc(var(--card-height) * .72);
+  line-height: .8;
 }
-.pip svg { width: min(100%, calc(var(--card-height) * .54)); aspect-ratio: 1; }
 .card:not(:last-child) .pip { display: none; }
 .slot { display: grid; place-items: center; border: 1px dashed #8ba597; background: #122f2570; color: #a9baae; }
 .card.selected { background: #ffddab; border-color: #a77543; }
@@ -179,7 +179,6 @@ h1, h2 { margin: 0; font: 400 clamp(21px, 5.5vw, 36px)/1 Georgia, serif; letter-
 }
 .card:focus-visible { outline: 2px solid #17654a; outline-offset: -3px; }
 @media (max-width: 520px) {
-  .column { --card-height: calc((100cqi - 9 * var(--gap)) * .17); }
   .corner { inset-block-start: 1px; inset-inline: 1px; font-size: clamp(12px, 3.5vw, 17px); }
 }
 .dock {
